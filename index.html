@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danish Learner - Flashcards</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+    <!-- IDB (IndexedDB wrapper) -->
+    <script src="https://cdn.jsdelivr.net/npm/idb@8/build/umd.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">
+                <i data-lucide="book-open"></i>
+                <h1>Danish Learner</h1>
+            </div>
+            <nav>
+                <button id="nav-decks" class="nav-btn active"><i data-lucide="layers"></i> Decks</button>
+                <button id="nav-settings" class="nav-btn"><i data-lucide="settings"></i> Settings</button>
+            </nav>
+        </header>
+
+        <!-- Main Content Area -->
+        <main id="main-content">
+            
+            <!-- View: Decks List -->
+            <section id="view-decks" class="view active">
+                <div class="view-header">
+                    <h2>My Decks</h2>
+                    <button id="btn-new-deck" class="btn primary"><i data-lucide="plus"></i> New Deck</button>
+                </div>
+                <div id="decks-container" class="grid-container">
+                    <!-- Decks will be injected here -->
+                </div>
+            </section>
+
+            <!-- View: Single Deck Details -->
+            <section id="view-deck-details" class="view hidden">
+                <div class="view-header">
+                    <button id="btn-back-decks" class="btn icon-btn"><i data-lucide="arrow-left"></i></button>
+                    <h2 id="current-deck-title">Deck Title</h2>
+                    <div class="actions">
+                        <button id="btn-upload-pdf" class="btn secondary"><i data-lucide="file-text"></i> PDF to Cards</button>
+                        <button id="btn-start-training" class="btn primary"><i data-lucide="play"></i> Train</button>
+                    </div>
+                </div>
+                <input type="file" id="pdf-input" accept="application/pdf" style="display: none;">
+                
+                <div class="cards-management">
+                    <div class="add-card-form glass-panel">
+                        <h3>Add Card</h3>
+                        <div class="input-group">
+                            <input type="text" id="input-danish" placeholder="Danish (e.g. Tak)">
+                            <input type="text" id="input-translation" placeholder="Translation (e.g. Obrigado)">
+                            <button id="btn-add-card" class="btn primary">Add</button>
+                        </div>
+                    </div>
+                    
+                    <div class="cards-list">
+                        <h3>Cards in Deck (<span id="cards-count">0</span>)</h3>
+                        <div id="cards-container" class="list-container">
+                            <!-- Cards will be injected here -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Training Mode -->
+            <section id="view-training" class="view hidden">
+                <div class="training-header">
+                    <button id="btn-stop-training" class="btn icon-btn"><i data-lucide="x"></i></button>
+                    <div class="progress-bar">
+                        <div id="training-progress" class="progress-fill" style="width: 0%"></div>
+                    </div>
+                    <span id="training-counter">1 / 20</span>
+                </div>
+
+                <div class="flashcard-container">
+                    <div id="flashcard" class="flashcard">
+                        <div class="flashcard-inner">
+                            <div class="flashcard-front">
+                                <h2 id="card-front-text">Front Text</h2>
+                                <p class="hint">Click to flip</p>
+                            </div>
+                            <div class="flashcard-back">
+                                <h2 id="card-back-text">Back Text</h2>
+                                <p id="card-example-text" class="flashcard-example">Example sentence</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="training-actions" class="training-actions hidden">
+                    <button class="btn danger" data-quality="1">Errei (Again)</button>
+                    <button class="btn warning" data-quality="3">Difícil (Hard)</button>
+                    <button class="btn success" data-quality="5">Fácil (Easy)</button>
+                </div>
+                
+                <div id="training-complete" class="training-complete hidden glass-panel">
+                    <h2>Treinamento Concluído! 🎉</h2>
+                    <p>Você revisou todos os cards pendentes desta sessão.</p>
+                    <button id="btn-finish-training" class="btn primary">Voltar ao Deck</button>
+                </div>
+            </section>
+
+            <!-- View: Settings -->
+            <section id="view-settings" class="view hidden">
+                <div class="view-header">
+                    <h2>Settings</h2>
+                </div>
+                <div class="settings-container glass-panel">
+                    <h3>Data Backup</h3>
+                    <p>Para usar o app no seu celular, exporte os dados aqui e importe no navegador do seu celular.</p>
+                    <div class="actions" style="margin-top: 1rem; margin-bottom: 2rem;">
+                        <button id="btn-export-data" class="btn secondary"><i data-lucide="download"></i> Export Data</button>
+                        <button id="btn-import-data" class="btn secondary"><i data-lucide="upload"></i> Import Data</button>
+                        <input type="file" id="backup-input" accept=".json" style="display: none;">
+                    </div>
+
+                    <h3>Gemini AI Integration</h3>
+                    <p>Para gerar flashcards a partir de PDFs, insira sua chave da API do Google Gemini. Isso processará o texto do PDF e criará os cards automaticamente.</p>
+                    <div class="input-group">
+                        <label for="input-api-key">Gemini API Key</label>
+                        <input type="password" id="input-api-key" placeholder="AIzaSy...">
+                        <button id="btn-save-api-key" class="btn primary">Save Key</button>
+                    </div>
+                    <p class="status-msg" id="api-key-status"></p>
+                </div>
+            </section>
+
+            <!-- Global Loading Modal -->
+            <div id="loading-overlay" class="overlay hidden">
+                <div class="loader-content glass-panel">
+                    <i data-lucide="loader-2" class="spin"></i>
+                    <h3 id="loading-text">Processando PDF...</h3>
+                    <p id="loading-subtext">Isso pode levar alguns minutos dependendo do tamanho.</p>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="js/db.js"></script>
+    <script src="js/srs.js"></script>
+    <script src="js/pdf.js"></script>
+    <script src="js/gemini.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
